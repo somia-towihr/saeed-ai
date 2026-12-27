@@ -1,116 +1,111 @@
-# Saeed AI — The Teacher That Adapts to You
+# Saeed AI — Learning Studio
 
-**One Topic. One Personal Teacher. Endless Possibilities.**
+**A personal teacher that adapts to you.**
 
-## 🌍 Overview
+Saeed is transitioning from its earlier tourism prototype to an adaptive educational application. This release is a private, single-owner beta: a real backend, AI integration, lesson library, and narrated MP4 rendering. The responsive Progressive Web App (PWA) can be installed on Android, iPhone and desktop once served over HTTPS. Native store binaries are not included.
 
-Saeed AI is an adaptive, AI-powered educational platform designed to transform any topic, textbook chapter, PDF, or learning material into personalized video lessons delivered by virtual human teachers.
+## What works in this release
 
-The platform aims to make quality education accessible, engaging, and personalized for learners of all ages, backgrounds, and knowledge levels.
+- Request a topic or upload a text-based PDF (up to 5 MB / 20 pages; extracts at most 18,000 characters, not necessarily the whole chapter).
+- Generate a short 3–5 scene lesson in English or Arabic, using age and learning level in the AI prompt.
+- Read a transcript, listen with the device's speech synthesis, take a quiz, and request a different explanation of a scene.
+- Save generated lessons in SQLite and delete them with their video.
+- Render an actual H.264/AAC MP4 using FFmpeg and a local synthetic voice. The instructor is an original static illustration, not a realistic or lip-synced human. Arabic video narration requires an installed Arabic eSpeak NG voice; browser speech depends on the device.
+- Sign in with a private owner access code. This is not multi-user account registration or a production child-facing service.
 
-## 🎯 The Problem
+## Start here (local development)
 
-Traditional education often delivers the same explanation to everyone, regardless of their age, learning pace, prior knowledge, or individual needs.
+**You need:** Python 3.11+; an AI provider key for live generation; FFmpeg, eSpeak NG and fonts for video. No API key is included. Never place it in JavaScript or GitHub. Install Python dependencies:
 
-Millions of learners struggle with complex concepts, language barriers, limited access to private tutors, and educational content that does not adapt to their understanding.
+```sh
+python -m venv .venv
+# macOS/Linux:
+source .venv/bin/activate
+# Windows PowerShell instead:
+# .venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
 
-## 💡 Our Solution
+For a reproducible video environment, use the included Dockerfile (Linux fonts and voice tools are installed). On Debian/Ubuntu without Docker:
 
-Saeed AI aims to create a personalized teaching experience where learners can upload educational materials or simply ask to learn any subject.
+```sh
+sudo apt-get install ffmpeg espeak-ng fonts-dejavu-core fonts-noto-core
+```
 
-The system generates structured video lessons featuring virtual human teachers, natural voice narration, visual explanations, real-world examples, and interactive assessments.
+The video renderer uses Linux font paths. Use Docker or WSL on Windows/macOS for MP4 rendering.
 
-Rather than asking learners to adapt to educational content, Saeed AI is designed to adapt educational content to each learner.
+### Configure your private beta
 
-## ✨ Planned Features
+1. Obtain a Gemini API key from <https://aistudio.google.com/apikey> if available in your region. Use an unbilled/free-tier project if available. Do not enable paid billing for this beta. Read provider terms and data handling first; do not send sensitive or copyrighted material without permission.
+2. Generate two different random secrets using `python -c "import secrets; print(secrets.token_urlsafe(32))"` twice. One is your private access code; the other signs sessions. Keep them private.
+3. Set environment variables. The `.env.example` file is documentation; the app does not automatically load `.env`.
 
-- **AI Video Teacher:** Generate educational videos featuring realistic virtual human instructors.
-- **Universal Learning Input:** Upload PDFs, textbook chapters, images, or enter any topic.
-- **Age-Adaptive Learning:** Customize explanations according to age and educational level.
-- **Interactive Teacher:** Ask questions during lessons and receive personalized explanations.
-- **Self-Rewriting Lessons:** Regenerate difficult sections using alternative teaching methods.
-- **Knowledge DNA:** Build an evolving understanding of each learner's strengths and knowledge gaps.
-- **Visual Learning:** Generate diagrams, animations, illustrations, and practical examples.
-- **Multilingual Education:** Support learning across different languages.
-- **Source-Grounded Explanations:** Connect generated lessons to original educational references.
-- **Smart Assessments:** Evaluate comprehension and adapt subsequent lessons.
-- **Accessibility:** Support diverse learning and accessibility needs.
+macOS/Linux/WSL:
 
-## ⚙️ How It Works
+```sh
+export SAEED_OWNER_CODE='YOUR_RANDOM_ACCESS_CODE'
+export SAEED_SESSION_SECRET='YOUR_OTHER_RANDOM_SECRET'
+export GEMINI_API_KEY='YOUR_PRIVATE_KEY'
+export GEMINI_MODEL='gemini-2.5-flash-lite'
+uvicorn app:app --host 127.0.0.1 --port 8000
+```
 
-1. Upload learning material or enter a topic.
-2. Select your age, educational level, language, and learning preferences.
-3. AI analyzes the content and identifies essential concepts.
-4. A personalized lesson script is generated.
-5. A virtual teacher delivers the lesson through video, narration, and visual explanations.
-6. Interactive questions evaluate understanding.
-7. The lesson adapts based on the learner's progress.
+Windows PowerShell:
 
-## 🚀 Proposed Innovation
+```powershell
+$env:SAEED_OWNER_CODE='YOUR_RANDOM_ACCESS_CODE'
+$env:SAEED_SESSION_SECRET='YOUR_OTHER_RANDOM_SECRET'
+$env:GEMINI_API_KEY='YOUR_PRIVATE_KEY'
+$env:GEMINI_MODEL='gemini-2.5-flash-lite'
+uvicorn app:app --host 127.0.0.1 --port 8000
+```
 
-Saeed AI introduces the concept of **Self-Rewriting Education** — an educational experience designed to continuously adapt its explanations based on demonstrated learner understanding.
+Open <http://127.0.0.1:8000>, enter your access code and create a lesson. If the configured model is not available, set `GEMINI_MODEL` to a compatible model listed by your provider. Live provider calls require your own key and available quota.
 
-Instead of repeatedly watching the same video, learners can receive newly generated explanations tailored to their specific knowledge gaps.
+### Docker alternative
 
-The project's novelty and effectiveness will be evaluated through competitive research and user testing.
+Create a private `.env` from `.env.example`, replace the placeholders and set your API key. Do not commit it. Run:
 
-## 🛠️ Proposed Technology Stack
+```sh
+docker build -t saeed-ai .
+docker run --rm -p 127.0.0.1:8000:8000 --env-file .env -v saeed-data:/app/data saeed-ai
+```
 
-| Component | Technology |
-|---|---|
-| Frontend | Next.js, Tailwind CSS |
-| Backend | Python, FastAPI |
-| Artificial Intelligence | Large Language Models |
-| Document Processing | RAG, PyMuPDF |
-| Video Generation | AI Avatar APIs, Remotion, FFmpeg |
-| Voice Generation | Text-to-Speech |
-| Educational Visuals | Manim, SVG |
-| Database | Supabase |
-| Personalization | Learner Knowledge Graph |
+## Deploy and install on phones
 
-## 📌 Development Roadmap
+Deploy the Docker container to a host that supports HTTPS, persistent disk, environment secrets, and FFmpeg rendering (request timeouts must allow video rendering). Use `SAEED_SECURE_COOKIE=1` in production. Mount persistent storage at `/app/data`. Keep the beta private; do not expose a public service until authentication, rate limiting, moderation, data retention, accessibility and child safety have been reviewed. Free hosting is not guaranteed and some free services cannot run FFmpeg or retain files. Check hosting terms and cost before deploying. GitHub Pages cannot run this Python backend.
 
-- [ ] Phase 1 — Research and problem validation
-- [ ] Phase 2 — AI lesson generation engine
-- [ ] Phase 3 — Virtual human teacher and video generation
-- [ ] Phase 4 — Age-based personalization
-- [ ] Phase 5 — Interactive learning and assessments
-- [ ] Phase 6 — Self-rewriting lesson engine
-- [ ] Phase 7 — Accessibility and multilingual support
-- [ ] Phase 8 — User testing and hackathon-ready MVP
+- **iPhone:** open the HTTPS app in Safari, use Share > Add to Home Screen.
+- **Android:** open in Chrome, use Install app / Add to Home screen.
+- **Web:** open the same URL in a browser.
 
-## 🌱 Expected Social Impact
+AI and video rendering require internet access to the backend. Only the static app shell is cached offline. No Apple or Google store listing is included. For native store distribution, add a native wrapper/build pipeline and complete the store review process later.
 
-- Reduce barriers to quality education.
-- Improve understanding of complex subjects.
-- Support learners with different educational needs.
-- Expand access to personalized tutoring.
-- Promote independent and lifelong learning.
+## 100 AED/month budget policy
 
-**Aligned with United Nations Sustainable Development Goal 4: Quality Education.**
+Default limits are **30 AI requests and 10 new MP4 renders per calendar month (UTC)** for the entire beta. Failed provider calls count against the quota; existing MP4s can be reused. Set `SAEED_MONTHLY_LIMIT` and `SAEED_VIDEO_LIMIT` to lower values as needed. A request limit is not a monetary cap. Keep paid billing disabled, use local rendering and avoid paid hosting or subscriptions unless their total is confirmed under your budget. Local compute, electricity, storage and bandwidth may still cost money. No paid avatar API is integrated.
 
-## 🔐 Responsible AI
+## Update your existing repository safely
 
-Saeed AI aims to prioritize learner privacy, child safety, accessibility, copyright compliance, and educational accuracy.
+Use the existing repository: <https://github.com/somia-towihr/saeed-ai>. Create a new branch, e.g. `feature/learning-studio`, and copy the contents of this release into the repository root (including `web/`, `tests/`, and dotfiles). Keep the old tourism files in Git history; this backend serves `web/index.html`, not any legacy root `index.html`. If the old GitHub Pages site is still enabled, it may still show the old site until you change its deployment. Review the diff, test locally, then open a pull request. Do not commit `.env`, data, keys or uploaded material.
 
-AI-generated content should be reviewed and validated, particularly for medical, scientific, and other high-stakes subjects.
+## Validation
 
-## 📊 Project Status
+```sh
+pip install pytest
+pytest -q tests
+```
 
-**Early-stage development — Educational platform concept and research phase.**
+The included tests use a mocked AI response (no API charges), verify authentication, validation, quota, lesson storage and deletion, alternative explanation endpoint, and actual local video generation when supported. The sample video is made from a test fixture, not a live AI response. Live API, cloud deployment, iOS/Android device testing and native store release are still pending. JavaScript syntax checks passed, but browser smoke testing was blocked by the local browser environment; the interactive UI has not been verified end to end.
 
-This repository is transitioning from its previous tourism-focused prototype to a new adaptive AI education platform.
+## Next milestones
 
-## 👩‍💻 Founder & Developer
+1. Validate real lesson accuracy and Arabic narration with consenting adult beta users.
+2. Add verified source references, longer document retrieval, and visual diagrams that represent the lesson concepts.
+3. Add per-user authentication and durable learning progress; implement child safety and privacy controls before serving minors.
+4. Test a realistic virtual human avatar with explicit budget approval and proper likeness rights.
+5. Validate the adaptive re-teaching hypothesis against existing products and measure comprehension gains before making novelty or effectiveness claims.
 
-**Somia Towihr**
+AI output can contain errors. This is an educational tool, not a medical decision aid. Do not upload patient records, personal data, or material you lack permission to process. PDF excerpts are sent to the configured AI provider; the raw PDF is not saved by this application. Generated lessons and videos are saved on the server until deleted. The private beta uses a shared owner code and is not designed for public access.
 
-Passionate about artificial intelligence, technology, education, healthcare, and human-centered innovation.
-
-GitHub: [@somia-towihr](https://github.com/somia-towihr)
-
-## 💙 my Vision
-
-A world where every human being has access to a personal teacher who understands their needs, adapts to their abilities, and helps them reach their full potential.
-
-**Education should adapt to humans, not the other way around.**
+**Founder:** Somia · [@somia-towihr](https://github.com/somia-towihr)
